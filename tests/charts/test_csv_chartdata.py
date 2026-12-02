@@ -1,6 +1,5 @@
-# Copyright (C) 2021 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2021 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
-#
 #
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -25,10 +24,10 @@ from io import StringIO
 
 import pytest
 
-from ansys.systemcoupling.core.charts.chart_datatypes import (
+from ansys.systemcoupling.core.charts.chart_datatypes import (  # noqa: F401
     SeriesType,
+    TimestepData,
 )
-from ansys.systemcoupling.core.charts.chart_datatypes import TimestepData  # noqa: F401
 from ansys.systemcoupling.core.charts.csv_chartdata import (
     CsvChartDataReader,
     RawTimestepData,
