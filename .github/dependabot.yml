@@ -1,9 +1,12 @@
 version: 2
+
 updates:
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "cron"
+      cronjob: "0 9 1,15 * *"
+      timezone: "America/Toronto"
     cooldown:
       default-days: 7
     labels:
@@ -12,22 +15,36 @@ updates:
     ignore:
       - dependency-name: "grpcio"
       - dependency-name: "protobuf"
+    groups:
+      python-dependencies:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "cron"
+      cronjob: "0 9 1,15 * *"
+      timezone: "America/Toronto"
     cooldown:
       default-days: 7
     labels:
       - "maintenance"
-    assignees: 
+    assignees:
       - "pyansys-ci-bot"
+    groups:
+      github-actions:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
 
   - package-ecosystem: "pre-commit"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "cron"
+      cronjob: "0 9 1,15 * *"
+      timezone: "America/Toronto"
     cooldown:
       default-days: 7
       exclude:
@@ -38,6 +55,7 @@ updates:
       prefix: "chore(pre-commit)"
     groups:
       pre-commit-hooks:
+        applies-to: "version-updates"
         patterns:
           - "*"
     assignees:
