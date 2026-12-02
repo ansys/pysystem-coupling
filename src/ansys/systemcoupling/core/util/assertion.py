@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+
 def assert_(condition: bool, failure_msg: str = ""):
     """Function that can be used to replace ``assert`` statements in code.
 

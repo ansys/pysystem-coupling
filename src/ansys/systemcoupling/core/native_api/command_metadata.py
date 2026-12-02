@@ -20,6 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+
 def _is_objpath_cmd(info):
     return any(arg == "ObjectPath" for arg, _ in info["args"])
 
