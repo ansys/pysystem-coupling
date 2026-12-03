@@ -1,3 +1,6 @@
+`0.13.1 <https://github.com/ansys/pysystem-coupling/releases/tag/v0.13.1>`_ - December 03, 2026
+===============================================================================================
+No significant changes.
 `0.13.0 <https://github.com/ansys/pysystem-coupling/releases/tag/v0.13.0>`_ - July 07, 2026
 ===========================================================================================
 
