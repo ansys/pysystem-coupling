@@ -1,6 +1,5 @@
-# Copyright (C) 2021 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2021 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
-#
 #
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -20,10 +19,6 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-
-#
-# This is an auto-generated file.  DO NOT EDIT!
-#
 
 SHASH = "87c9632e542b91b2a30e1f912a825b5f952a9a5fd12ca367367686cdc2cfe296"
 

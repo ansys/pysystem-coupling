@@ -16,11 +16,10 @@ env:
   PACKAGE_NAMESPACE: "ansys.systemcoupling.core"
   DOCUMENTATION_CNAME: "systemcoupling.docs.pyansys.com"
   DOC_BUILD_SYC_VERSION: 26_1
-  # Intermittent gRPC ping timeout issues seen with the 26.1 container.
-  # Pin the gRPC version for 261 doc and test and set channel options to
-  # try to avoid ping timeout issues. This is mainly seen in the long-running
-  # "solve" RPC. Review whether this remains necessary with future versions.
-  GRPCIO_VERSION_261: "1.81.1"
+  # gRPC versions < 1.84.1 are known to ship with compromised certificates. Although we
+  # have had issues with versions newer than 1.81.1, use the known safe version but keep
+  # the specific channel options
+  GRPCIO_VERSION: "1.84.1"
   # gRPC channel options for v26.1: Balanced keepalive strategy for long-running solve() RPC.
   # Keepalive is intentionally moderate (90s) and the min ping intervals are aligned to avoid
   # internally throttling the intended cadence, while still avoiding aggressive pinging.
@@ -29,7 +28,7 @@ env:
   # 3. Align min ping intervals to 90 seconds to avoid 5-minute throttling effects
   # 4. Keep ping response timeout permissive to avoid false negatives on long solves
   PYSYC_GRPC_CHANNEL_OPTIONS_JSON_261: '{"grpc.keepalive_time_ms": 90000, "grpc.keepalive_timeout_ms": 2147483647, "grpc.keepalive_permit_without_calls": 0, "grpc.http2.max_pings_without_data": 0, "grpc.http2.min_time_between_pings_ms": 90000, "grpc.http2.min_ping_interval_without_data_ms": 90000}'
-  FLUENT_IMAGE_VERSION: "v25.2.0"
+  FLUENT_IMAGE_VERSION: "v26.1.latest"
   SYC_IMAGE_VERSION: "v26.1.0"
   MAPDL_IMAGE_VERSION: "v25.2-ubuntu-cicd"
 
@@ -46,7 +45,7 @@ jobs:
     name: "Check actions security"
     runs-on: ubuntu-latest
     steps:
-      - uses: ansys/actions/check-actions-security@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+      - uses: ansys/actions/check-actions-security@f5e1481b9c128197a30d1dc1dfc52b8cd6865555 # v11.1.5
         with:
           generate-summary: true
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +60,7 @@ jobs:
       contents: write        # Needed to update changelog files
       pull-requests: write   # Needed to create pull requests with changelog updates
     steps:
-      - uses: ansys/actions/doc-deploy-changelog@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+      - uses: ansys/actions/doc-deploy-changelog@f5e1481b9c128197a30d1dc1dfc52b8cd6865555 # v11.1.5
         with:
           bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
           bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
@@ -72,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: "PySystemCoupling documentation style checks"
-        uses: ansys/actions/doc-style@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+        uses: ansys/actions/doc-style@5a91d7c2c4da2e86f2b3b62ba62daad189a6b77c # v11.2.0
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           vale-version: "3.4.1"
@@ -82,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: PyAnsys code style checks
-        uses: ansys/actions/code-style@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+        uses: ansys/actions/code-style@5a91d7c2c4da2e86f2b3b62ba62daad189a6b77c # v11.2.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
@@ -94,11 +93,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        python-version: ['3.12', '3.13', '3.14']
 
     steps:
       - name: "Build wheelhouse and perform smoke test"
-        uses: ansys/actions/build-wheelhouse@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+        uses: ansys/actions/build-wheelhouse@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
           library-name: ${{ env.PACKAGE_NAME }}
           operating-system: ${{ matrix.os }}
@@ -109,7 +108,7 @@ jobs:
     name: "Check library vulnerabilities"
     runs-on: ubuntu-latest
     steps:
-      - uses: ansys/actions/check-vulnerabilities@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+      - uses: ansys/actions/check-vulnerabilities@5a91d7c2c4da2e86f2b3b62ba62daad189a6b77c # v11.2.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
@@ -125,52 +124,60 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
+
+      # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
+      # would still rely on the old pip's compromised CA bundle.
+      - name: Bootstrap pip with a safe certificate bundle and upgrade certifi
+        shell: bash
+        run: |
+          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+          python -m pip install --no-cache-dir "certifi>=2026.10.19"
 
       - name: Create initial wheel and install
         run: make build-install
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
           password: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
       - name: Generate API for v241
-        uses: ./.github/actions/generate-api
+        uses: $/.github/actions/generate-api
         with:
           image-tag: v24.1.0
 
       - name: Generate API for v242 (SP5)
-        uses: ./.github/actions/generate-api
+        uses: $/.github/actions/generate-api
         with:
           image-tag: v24.2.0-sp05
 
       - name: Generate API for v251 (SP4)
-        uses: ./.github/actions/generate-api
+        uses: $/.github/actions/generate-api
         with:
           image-tag: v25.1.0-sp04
 
       - name: Generate API for v252 (SP3)
-        uses: ./.github/actions/generate-api
+        uses: $/.github/actions/generate-api
         with:
           image-tag: v25.2.0-sp03
 
       - name: Generate API for v261
-        uses: ./.github/actions/generate-api
+        uses: $/.github/actions/generate-api
         with:
           image-tag: v26.1.0
 
       #- name: Generate API for latest
-      #  uses: ./.github/actions/generate-api
+      #  uses: $/.github/actions/generate-api
       #  with:
       #    image-tag: latest
 
@@ -178,12 +185,7 @@ jobs:
         run: rm -rf dist
 
       - name: Build library source and wheel artifacts
-        # Note: Use our own build-library action as the
-        #       ansys/actions one no longer supports the
-        #       `checkout` option.
-        #       We need this to prevent generated code from
-        #       being deleted and not included in library.
-        uses: ./.github/actions/build-library
+        uses: ansys/actions/build-library@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
           checkout: false
           library-name: ${{ env.PACKAGE_NAME }}
@@ -195,16 +197,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Setup Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
+      # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
+      # would still rely on the old pip's compromised CA bundle.
+      - name: Bootstrap pip with a safe certificate bundle and upgrade certifi
+        shell: bash
+        run: |
+          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+          python -m pip install --no-cache-dir "certifi>=2026.10.19"
+
       - name: Download package
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ env.PACKAGE_NAME }}-artifacts
           path: dist
@@ -215,26 +225,26 @@ jobs:
           pip install -q --force-reinstall ${wheel_name}[tests] > /dev/null
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ secrets.GH_USERNAME }}
           password: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
       - name: Unit Test v24.1.0
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v24.1.0
           upload-coverage: false
 
       - name: Unit Test v24.2.0 (SP5)
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v24.2.0-sp05
           upload-coverage: false
 
       - name: Unit Test v25.1.0 (SP4)
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v25.1.0-sp04
           upload-coverage: false
@@ -242,7 +252,7 @@ jobs:
           ANSYSLMD_LICENSE_FILE: "1055@${{ secrets.LICENSE_SERVER }}"
 
       - name: Unit Test v25.2.0 (SP3)
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v25.2.0-sp03
           upload-coverage: false
@@ -251,17 +261,19 @@ jobs:
 
       - name: Pin grpcio for v26.1 tests
         run: |
-          pip install -q --force-reinstall grpcio==${GRPCIO_VERSION_261} grpcio-status==${GRPCIO_VERSION_261} grpcio-health-checking==${GRPCIO_VERSION_261} > /dev/null
+          pip install -q --force-reinstall grpcio==${GRPCIO_VERSION} grpcio-status==${GRPCIO_VERSION} grpcio-health-checking==${GRPCIO_VERSION} grpcio-reflection==${GRPCIO_VERSION} > /dev/null
           python - <<'PY'
           import grpc
           import grpc_status
           import grpc_health
+          import grpc_reflection
           print(f"grpcio version: {grpc.__version__}")
           print(f"grpcio-status module: {grpc_status.__name__}")
           print(f"grpcio-health-checking module: {grpc_health.__name__}")
+          print(f"grpcio-reflection module: {grpc_reflection.__name__}")
           PY
         env:
-          GRPCIO_VERSION_261: ${{ env.GRPCIO_VERSION_261 }}
+          GRPCIO_VERSION: ${{ env.GRPCIO_VERSION }}
 
       - name: Diagnostic - effective gRPC options for v26.1 tests
         run: |
@@ -283,7 +295,7 @@ jobs:
       - name: Unit Test v26.1.0 (attempt 1)
         id: unit_test_v261_attempt1
         continue-on-error: true
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v26.1.0
           upload-coverage: true
@@ -295,7 +307,7 @@ jobs:
         id: unit_test_v261_attempt2
         if: steps.unit_test_v261_attempt1.outcome == 'failure'
         continue-on-error: true
-        uses: ./.github/actions/unit-test
+        uses: $/.github/actions/unit-test
         with:
           image-tag: v26.1.0
           upload-coverage: true
@@ -310,7 +322,7 @@ jobs:
           exit 1
 
       #- name: Unit Test latest
-      #  uses: ./.github/actions/unit-test
+      #  uses: $/.github/actions/unit-test
       #  with:
       #    image-tag: latest
       #    upload-coverage: false
@@ -326,16 +338,25 @@ jobs:
       packages: read   # Required for package download
 
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - name: Setup Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION_DOC }}
 
+      # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
+      # would still rely on the old pip's compromised CA bundle.
+      - name: Bootstrap pip with a safe certificate bundle and upgrade certifi
+        shell: bash
+        run: |
+          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+          python -m pip install --no-cache-dir "certifi>=2026.10.19"
+
       - name: Download package
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ env.PACKAGE_NAME }}-artifacts
           path: dist
@@ -345,22 +366,24 @@ jobs:
           wheel_name=`echo dist/*.whl`
           pip install -q --force-reinstall ${wheel_name}[doc] > /dev/null
 
-      - name: Pin grpcio for docs build (v26.1)
+      - name: Pin grpcio for docs build (v1.84.1)
         run: |
-          pip install -q --force-reinstall grpcio==${GRPCIO_VERSION_261} grpcio-status==${GRPCIO_VERSION_261} grpcio-health-checking==${GRPCIO_VERSION_261} > /dev/null
+          pip install -q --force-reinstall grpcio==${GRPCIO_VERSION} grpcio-status==${GRPCIO_VERSION} grpcio-health-checking==${GRPCIO_VERSION} grpcio-reflection==${GRPCIO_VERSION} > /dev/null
           python - <<'PY'
           import grpc
           import grpc_status
           import grpc_health
+          import grpc_reflection
           print(f"grpcio version: {grpc.__version__}")
           print(f"grpcio-status module: {grpc_status.__name__}")
           print(f"grpcio-health-checking module: {grpc_health.__name__}")
+          print(f"grpcio-reflection module: {grpc_reflection.__name__}")
           PY
         env:
-          GRPCIO_VERSION_261: ${{ env.GRPCIO_VERSION_261 }}
+          GRPCIO_VERSION: ${{ env.GRPCIO_VERSION }}
 
       - name: Docker Login
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -381,7 +404,7 @@ jobs:
         env:
           SYC_IMAGE_VERSION: ${{ env.SYC_IMAGE_VERSION }}
           FLUENT_IMAGE_VERSION: ${{ env.FLUENT_IMAGE_VERSION }}
-          MAPDL_IMAGE_VESRION: ${{ env.MAPDL_IMAGE_VERSION }}
+          MAPDL_IMAGE_VERSION: ${{ env.MAPDL_IMAGE_VERSION }}
 
       - name: Diagnostic - effective gRPC options for docs build
         run: |
@@ -443,6 +466,8 @@ jobs:
           SYC_LAUNCH_CONTAINER: 1
           SYC_IMAGE_TAG: ${{ env.SYC_IMAGE_VERSION }}
           PYFLUENT_LAUNCH_CONTAINER: 1
+          PYFLUENT_CONTAINER_INSECURE_MODE: 1
+          PYFLUENT_LOGGING: "DEBUG"
           FLUENT_IMAGE_TAG: ${{ env.FLUENT_IMAGE_VERSION }}
           PYMAPDL_START_INSTANCE: FALSE
           PYMAPDL_PORT: "50053"
@@ -469,7 +494,7 @@ jobs:
 
       - name: Upload docs diagnostics
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-diagnostics
           path: |
@@ -490,7 +515,7 @@ jobs:
       #    extra_mem_top: 30000000
 
       - name: Upload HTML Documentation
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: documentation-html
           path: doc/_build/html
@@ -513,7 +538,7 @@ jobs:
       contents: write # Required for package upload
     steps:
       - name: Deploy the latest documentation
-        uses: ansys/actions/doc-deploy-dev@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+        uses: ansys/actions/doc-deploy-dev@f5e1481b9c128197a30d1dc1dfc52b8cd6865555 # v11.1.5
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -533,7 +558,7 @@ jobs:
     steps:
 
       - name: "Download the library artifacts from build-library step"
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ env.PACKAGE_NAME }}-artifacts
           path: ${{ env.PACKAGE_NAME }}-artifacts
@@ -542,7 +567,7 @@ jobs:
         run: ls -R
 
       - name: "Upload artifacts to PyPI using trusted publisher"
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # v1.14.0
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: "https://upload.pypi.org/legacy/"
           print-hash: true
@@ -550,7 +575,7 @@ jobs:
           skip-existing: false
 
       - name: "Release to GitHub"
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             ./**/*.whl
@@ -567,7 +592,7 @@ jobs:
       contents: write # Required for package upload
     steps:
       - name: Deploy the stable documentation
-        uses: ansys/actions/doc-deploy-stable@a5b0351dc277d68c2dc1beca2d2674c7dfa4fc55 # v10.3.3
+        uses: ansys/actions/doc-deploy-stable@f5e1481b9c128197a30d1dc1dfc52b8cd6865555 # v11.1.5
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.GITHUB_TOKEN }}

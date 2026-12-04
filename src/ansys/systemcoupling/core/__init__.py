@@ -1,6 +1,5 @@
-# Copyright (C) 2021 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2021 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
-#
 #
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -101,6 +100,10 @@ def launch(
         arguments already being passed when the process is started. If
         an argument has an associated value, the argument name and its
         value should be specified as two consecutive items of the list.
+        When a POSIX local launch uses UDS, transport-selection and endpoint
+        arguments cannot override the private endpoint configured by the
+        selected ``connection_type``; use ``connection_type`` to select a
+        supported transport.
 
     Returns
     -------
