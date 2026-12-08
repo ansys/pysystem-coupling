@@ -7,6 +7,7 @@
 ## Individual Contributors
 
 * [Abhishek Chitwar](https://github.com/abhishekchitwar)
+* [dabrown93](https://github.com/dabrown93)
 * [German](https://github.com/germa89)
 * [james-thunes](https://github.com/james-thunes)
 * [JennaPaikowsky](https://github.com/JennaPaikowsky)
@@ -27,3 +28,4 @@
 * [Roberto Pastor Muela](https://github.com/RobPasMue)
 * [SeunSomefun](https://github.com/SeunSomefun)
 * [Sébastien Morais](https://github.com/SMoraisAnsys)
+* [Vamshi Sama](https://github.com/vsama98)

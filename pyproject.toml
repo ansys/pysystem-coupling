@@ -18,7 +18,7 @@ maintainers = [
     {name = "PyAnsys developers", email = "pyansys.maintainers@ansys.com"}
 ]
 dependencies = [
-    "ansys-api-systemcoupling==0.3.1",
+    "ansys-api-systemcoupling==0.3.2",
     "ansys-platform-instancemanagement~=1.0",
     "ansys-tools-common>=0.4.3",
     "grpcio>=1.30.0",
@@ -76,7 +76,7 @@ doc = [
 	"sphinxemoji==0.3.2",
 
 	# pyansys dependencies for sphinx gallery examples
-	"ansys-fluent-core==0.40.2",
+	"ansys-fluent-core==0.43.1",
 	"ansys-mapdl-core==0.74.1"
 ]
 style = [
