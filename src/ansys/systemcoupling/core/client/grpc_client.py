@@ -219,11 +219,12 @@ class SycGrpc(object):
                     ):
                         raise RuntimeError(
                             "Connection failed because the System Coupling process "
-                            "has unexpectedly exited. If you are using an Ansys "
-                            "release 24.2, 25.1 or 25.2 with service pack version "
-                            "less than 5, 4 or 3 respectively, you must specify an "
-                            "insecure 'connection_type' argument to the launch() "
-                            "function."
+                            "has unexpectedly exited. If you are using Ansys "
+                            "release 24.2, 25.1, or 25.2, install service pack "
+                            "version 5, 4, or 3 (or newer) respectively and retry. "
+                            "If immediate upgrade is not possible, specify an "
+                            "insecure 'connection_type' argument to launch() as a "
+                            "temporary compatibility workaround."
                         )
 
                     else:
